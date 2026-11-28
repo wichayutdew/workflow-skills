@@ -1,6 +1,6 @@
 ---
 name: work
-description: Use when implementing a feature, bug fix, or scoped software change from a request or tracker issue.
+description: Software factory implementation gate. Use when implementing a feature, bug fix, or scoped software change from a request or tracker issue.
 ---
 
 # Work
@@ -13,10 +13,10 @@ Apply this format to plans, reports, reviews, replies and chat responses:
 
 - Lead with the answer, verdict or decision in one short sentence.
 - Prefer compact tables for comparisons, findings, tasks, risks and validation results; keep cells brief.
-- Prefer a small Mermaid diagram for flows, dependencies or interactions when it makes the relationships clearer. If the destination cannot render Mermaid, use a concise numbered flow or bullets.
+- Prefer a small Mermaid diagram for flows, dependencies or interactions when it makes the relationships clearer. Plans and their conversation reviews must include an overall architecture and data-flow Mermaid diagram or picture; prose alone does not replace this visual. For other outputs, use a concise numbered flow or bullets when Mermaid is unavailable.
 - Put necessary detail in short bullets, one point each. Use short prose only for nuance that needs it; keep simple answers to a sentence or a few bullets.
 - Let each table or diagram replace the equivalent prose. Include only visuals that explain the content.
-- Make plan review actionable: outcome, acceptance-criteria table, useful flow diagram, then the exact decision and authorized actions. Save detailed execution notes and machine-readable state in the linked plan instead of flooding the review conversation.
+- Make plan review actionable: outcome, acceptance-criteria table, overall architecture/data-flow visual, bullet overview of TDD steps and parallel groups, separate E2E verification methods list, then the exact decision and authorized actions. Show these elements in both the saved plan and active conversation; keep detailed execution notes and machine-readable state in the linked plan.
 - Preserve technical facts, evidence links, material limitations, required handoffs and complete required artifact or machine-readable fields. Honor explicitly requested detail; link supporting evidence instead of repeating it. Use plain, concise language without requiring a separate brevity skill.
 
 ## Local resources and cleanup
@@ -31,11 +31,11 @@ For a new task, establish one absolute task root before writing any files. Keep 
 
 ## Workflow direction
 
-Treat the invoking request and later user steering as the authoritative work request. Capture the absolute invocation directory before changing directories or running skill helpers. Derive repository, Git, tracker, and hosted-review context from complete requirements and verified repository identities; the launch directory may be non-Git or unrelated and is not repository authority. Inspect code, in this or any other repository, only through local clones searched with `rg` per [Local code access](generic/local-code-access.md). Use `glab`/`gh` for every MR/PR and CI read or write per [Host CLI](generic/host-cli.md). For new work, create `<invocation-directory>/<ticket-ID-or-short-summary>/` with one branch worktree per repository requiring changes, using [task workspace](generic/task-workspace.md) and [prepare-workspace](workflows/prepare-workspace.md). Use the ticket ID itself when present, otherwise a short descriptive summary; keep branch prefixes out of directory names. Honor explicit existing-context instructions and resume the recorded absolute paths. Save the complete work-to-comment handoff so `mr-comment` reuses this directory and its worktrees after the PR/MR is created, including from a later conversation or scheduled run.
+Treat the invoking request and later user steering as the authoritative work request. Capture the absolute invocation directory before changing directories or running skill helpers. Derive repository, Git, tracker, and hosted-review context from complete requirements and verified repository identities; the launch directory may be non-Git or unrelated and is not repository authority. Inspect code, in this or any other repository, only through local clones searched with `rg` per [Local code access](generic/local-code-access.md). Use `glab`/`gh` for every MR/PR and CI read or write per [Host CLI](generic/host-cli.md). For new work, create `<invocation-directory>/<ticket-ID-or-short-summary>/` with a worktree for each approved source branch in each changed repository, using [task workspace](generic/task-workspace.md) and [prepare-workspace](workflows/prepare-workspace.md). Use the ticket ID itself when present, otherwise a short descriptive summary; keep branch prefixes out of directory names. Honor explicit existing-context instructions and resume the recorded absolute paths. Save the complete work-to-comment handoff so `mr-comment` reuses this directory and its worktrees after the PR/MR is created, including from a later conversation or scheduled run.
 
 Execute the linked lifecycle stages in order and automatically; within implementation, schedule independent tasks concurrently using this skill’s execution policy below. Carry the invoking request and complete source evidence forward using the continuation contract below. After each stage, immediately dispatch its declared outcome route without returning control to the user. `gaps` and `handoff` follow their declared recovery routes automatically.
 
-Before PR/MR handoff, require local manual testing of the happy path and 1–2 relevant edge cases, A/B comparison captures for experiments, and reviewer-accessible proof in the permitted description region. [Verify](workflows/verify.md) produces this evidence; [publish](workflows/publish-remote.md) gates delivery on it alongside required CI.
+At the implementation gate, exercise the running service when feasible. Hand the review gate the template-based MR, source SHA, scenario results, evidence links and any unexecuted scenarios. [Verify](workflows/verify.md) produces this evidence; [publish](workflows/publish-remote.md) gates delivery on it alongside required CI.
 
 Collect known user decisions, required authorizations and publication choices in the complete plan-review gate below. After approval, continue every authorized route without routine reconfirmation. If a new material decision or required user action prevents dependent work, raise only that item through the applicable review or clarification route and continue independent approved work. Preserve explicit user exceptions within their stated scope; changed assumptions follow the recovery contract below.
 
@@ -54,10 +54,12 @@ A `blocked` outcome is terminal only when safe continuation is impossible: repor
 
 This skill supplies the complete scheduling, testing and review policy for its stages. Use it directly rather than importing a generic implementation workflow that requires serial implementers, a review gate before each next task, one-feature handoffs, or blanket TDD. Explicit user and repository requirements remain binding; include any required exceptions or decisions in the plan gate.
 
+- Make the smallest complete change that meets the requirement. Refactor only when necessary to implement or verify it. Keep the implementation and its relevant tests together in one reviewable MR. If the full diff is too large to review as one change, split it into stacked MRs by feature.
 - Plan tasks with dependencies, exclusive writable paths, stable interface prerequisites, verification commands and a testing rationale. Group small related edits into coherent tasks; parallelize only genuinely independent work.
 - After approval and workspace preparation, the parent normally runs 2–3 ready implementation workers concurrently, bounded by available runtime capacity. A task is ready when its prerequisites are verified and its writable paths, interface changes and check resources do not conflict with running tasks. Keep coupled work sequential; an independent task can run while another task is reviewed.
 - Give each worker exclusive file ownership inside the approved `primary` and `editable` repository worktrees, qualified by repository name. The parent owns shared-file integration and Git/index mutations. Reference repositories remain read-only. Workers report changed paths and verification evidence; the parent reconciles the combined tree before independent verification.
-- Choose TDD for behavioral changes where a failing test usefully proves the intended correction or contract. Mechanical documentation/configuration edits use relevant validation; do not invent tests, force a red-green cycle, or request a routine TDD exception for them. Record the choice and assessable benefit per task. Honor explicit user/repository test requirements.
+- Never add code comments in implementation, tests, scripts or delegated changes.
+- Reuse existing coverage. Where a feature or E2E test covers the changed behavior, add only that test if needed. Add focused unit tests only for distinct gaps or explicit user/repository requirements. Use TDD where a failing test demonstrates the change. For documentation or configuration, use the relevant validation.
 - Review task results as they arrive, keep unrelated ready work moving, and run the required combined verification after integration. Do not impose a new human approval gate between approved tasks. Preserve the existing plan and publication gates.
 
 ## Continuation and recovery
@@ -81,7 +83,7 @@ This skill supplies the complete scheduling, testing and review policy for its s
 
 ## Plan approval gate
 
-Build the complete artifact using this skill’s [plan template](generic/plan-template.md), preserving its required headings and fields. Before `plan` continues with `ready`, save that complete artifact and present an actionable review led by acceptance criteria and a useful diagram, with the exact approval decision.
+Build the complete artifact using this skill’s [plan template](generic/plan-template.md), preserving its required headings and fields. Before `plan` continues with `ready`, save that complete artifact and present its acceptance criteria, required architecture/data-flow visual, TDD bullets with concurrency/dependencies, and separate E2E verification methods list, followed by the exact approval decision. Plan E2E checks through real local entry points with API request/response captures or UI screenshots; unit-test results do not substitute for that evidence.
 
 Obtain explicit human approval of the complete artifact before continuing. Include every user-resolvable question, missing decision, and required authorization in this artifact; do not ask separately. On denial or feedback, revise and re-present the artifact at this gate. After approval, continue under the task record and recovery rules above.
 
