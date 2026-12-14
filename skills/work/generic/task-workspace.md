@@ -4,7 +4,7 @@
 
 Capture the absolute invoking directory before any `cd` or worker dispatch. A skill can be invoked from a non-Git directory or an unrelated checkout. Read the complete Jira/Linear issue and required linked sources, or retain the direct user requirement. Determine affected repositories from explicit repository/review URLs, existing project guidance, dependency and consumer evidence, verified local origins, and available host metadata. Search code only through local clones with `rg`. Do not guess a repository or default to the launch checkout; put unresolved identity/base decisions in the plan gate.
 
-For new work, create `<launchDirectory>/<workId>/`: use the ticket ID itself when present (e.g. `ACTB-3022`), otherwise a short descriptive kebab-case summary (e.g. `improve-offer-cache`). Do not add branch prefixes, timestamps or opaque run IDs to this directory name. An explicit user path overrides this default; continuations retain their recorded absolute root. Within it use distinct repository names, including namespace/host qualifiers when basenames collide.
+For new work, create `<launchDirectory>/<workId>/`: use the ticket ID itself when present (e.g. `ENG-123`), otherwise a short descriptive kebab-case summary (e.g. `improve-offer-cache`). Do not add branch prefixes, timestamps or opaque run IDs to this directory name. An explicit user path overrides this default; continuations retain their recorded absolute root. Within it use distinct repository names, including namespace/host qualifiers when basenames collide.
 
 Every repository needing changes gets a `primary` or `editable` branch worktree. `primary` is only the coordinating designation, not the only editable repository. Repositories used solely as evidence are `reference` and stay pinned/read-only. Verify each repository's origin and actual base branch/SHA, and inspect its applicable guidance and checks. Use a verified existing local clone as backing storage without changing its checkout. If none exists, acquire a backing clone at `<root>/.sources/<name>`; discovery clones use that same separate area so they cannot occupy future worktree paths. Never treat a direct clone or detached checkout as the final editable worktree.
 
@@ -21,11 +21,11 @@ Example shape (replace example identities/revisions with verified values):
 
 ```json
 {
-  "workspace": {"launchDirectory": "/projects", "workId": "ACTB-3022", "workIdSource": "tracker", "root": "/projects/ACTB-3022"},
+  "workspace": {"launchDirectory": "/projects", "workId": "ENG-123", "workIdSource": "tracker", "root": "/projects/ENG-123"},
   "repositories": [
-    {"name": "api", "role": "primary", "origin": "git@example.com:team/api.git", "primaryCheckout": "/clones/api", "cwd": "/projects/ACTB-3022/api", "baseBranch": "main", "baseHead": "<verified-sha>", "sourceBranch": "feat/ACTB-3022"},
-    {"name": "ui", "role": "editable", "origin": "git@example.com:team/ui.git", "primaryCheckout": null, "cwd": "/projects/ACTB-3022/ui", "baseBranch": "main", "baseHead": "<verified-sha>", "sourceBranch": "feat/ACTB-3022"},
-    {"name": "contracts", "role": "reference", "origin": "git@example.com:team/contracts.git", "primaryCheckout": null, "cwd": "/projects/ACTB-3022/contracts", "rev": "<verified-sha>"}
+    {"name": "api", "role": "primary", "origin": "git@example.com:team/api.git", "primaryCheckout": "/clones/api", "cwd": "/projects/ENG-123/api", "baseBranch": "main", "baseHead": "<verified-sha>", "sourceBranch": "feat/ENG-123"},
+    {"name": "ui", "role": "editable", "origin": "git@example.com:team/ui.git", "primaryCheckout": null, "cwd": "/projects/ENG-123/ui", "baseBranch": "main", "baseHead": "<verified-sha>", "sourceBranch": "feat/ENG-123"},
+    {"name": "contracts", "role": "reference", "origin": "git@example.com:team/contracts.git", "primaryCheckout": null, "cwd": "/projects/ENG-123/contracts", "rev": "<verified-sha>"}
   ]
 }
 ```

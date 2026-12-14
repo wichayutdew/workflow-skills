@@ -1,6 +1,6 @@
 # workflow-skills
 
-Portable workflows for software work, investigation reports, backlog breakdowns and hosted code reviews.
+Portable workflows for software work, investigation reports, backlog breakdowns, hosted code reviews and Grafana dashboards.
 
 ## Skills
 
@@ -12,6 +12,7 @@ Portable workflows for software work, investigation reports, backlog breakdowns 
 | [mr-review](skills/mr-review/SKILL.md) | Propose evidence-backed improvements and identify introduced regressions without waiting for CI. |
 | [mr-comment](skills/mr-comment/SKILL.md) | Validate review feedback, apply approved fixes and deliver verified replies incrementally. |
 | [iterative-improvement](skills/iterative-improvement/SKILL.md) | Record actionable feedback in the verified skill source repository and deduplicate recurring reports. |
+| [dashboard-creator](skills/dashboard-creator/SKILL.md) | Design a feature dashboard and export importable Grafana JSON after design approval. |
 
 ## Install
 
@@ -42,6 +43,8 @@ Invoke a skill with a natural-language request. The skill derives repository, tr
 | `breakdown` | Refine the complete backlog and destination; explicitly approve before tracker creation. |
 | `mr-comment` | Recover the matching task across conversations or use verified standalone intake; debate interpretation, changes and exact replies before approval. |
 | `mr-review` | Show the read-only coverage approach, validate findings and discuss exact comments; approve publication. No-findings results stay local. |
+
+For `dashboard-creator`, review and accept the dashboard design before JSON export.
 
 Invoke `iterative-improvement` or grant standing authorization to file feedback in the verified source repository. With draft-only feedback, it prepares the issue locally.
 

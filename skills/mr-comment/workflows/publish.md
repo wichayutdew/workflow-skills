@@ -8,25 +8,33 @@ Reuse confirmed IDs. After timeouts, inspect remote state before retrying; an ab
 
 Follow approved dependency order, retaining per-repository commit/push/CI results. Cross-repository claims wait for all prerequisites.
 
-1. In the recorded editable cwd, stage exact authorized paths against the dirty baseline. Create the approved commit only if no compliant commit exists. Non-force-push the existing source branch to its verified source origin when authorized; read back SHA. Never sweep nested resources into broad staging.
+1. In the recorded editable cwd, stage exact authorized paths against the dirty baseline. Create the approved commit only if no compliant commit exists. Immediately before `git push`, run `python3 scripts/pre_push_evidence.py check --evidence <evidence.json> --candidate <candidate.json>` from this skill's root. Exit 1 returns to verify and blocks the push, including when another required command is still pending or the recorded tree is stale. On exit 0, non-force-push the existing source branch to its verified source origin when authorized and read back the SHA. Never sweep nested resources into broad staging. Never force-push from this gate.
 2. Observe required checks with `bash scripts/ci-wait.sh <gitlab|github> <host> <project> <published-sha> [--mr <iid>] --timeout 0`, including downstream jobs. Associate merged-result pipelines with current source and retain both source/synthetic SHAs; older green pipelines are insufficient.
 3. Running CI returns `handoff`; failed/missing required jobs return `gaps` with evidence. Fix and rerun local checks before repushing. Inaccessible required evidence blocks; waivers remain limitations, not green results.
 
+Before publishing a shared-change description or diagram, `python3 scripts/surface_inventory.py check --record <inventory.json>` must pass from this skill's root. The description and diagram use that matrix. A single-endpoint narrative is rejected while other classified callers are omitted. Coverage notes stay explicit: reachable without a fixture is not verified call coverage.
+
+## Title and description
+
+When delivery changes implementation, refresh the managed description from the final aggregate diff and acceptance criteria. Preserve the existing title and text outside the managed region. Use `scripts/review_metadata.py refresh --input <metadata.json>` to render the current summary when needed. Include `priorTitle`, `priorDescription` and the final `scope`.
+
+After the authorized managed-region update, run `scripts/review_metadata.py check --input <metadata.json> --expected-revision <source-sha>`. Include the desired `title` and `description`, both field assessments, the revision and current host `readback`. Readback mismatch, stale source SHA or a change outside the managed region blocks delivery.
+
 ## Evidence and replies
 
-Reconcile approved uploads/current proof. For a description change, prepare the complete two-column `Scenario` / `Result` table preserving prior scenarios and accessible links, then run:
+Reconcile approved uploads/current proof. When the scenario table changes, prepare the complete two-column `Scenario` / `Result` table preserving prior scenarios and accessible links, then run:
 
 ```bash
 bash scripts/update-managed-region.sh <kind> <host> <project> <iid> <content.md> --dry-run
 ```
 
-Apply the approved result without `--dry-run`; use `--under-heading <existing-test-heading>` for a new region there. The helper rejects ambiguous markers, preserves outside text and verifies readback. Confirm evidence access before claiming delivery.
+Apply the approved result without `--dry-run`; use `--under-heading <existing-test-heading>` for a new region there. The helper rejects ambiguous markers, preserves outside text and verifies readback. An unchanged scenario table does not skip verifying the managed summary and title at the delivered head. Confirm evidence access before claiming delivery.
 
 Publish exact native-parent actions under [reply delivery](../generic/reply-delivery.md): `python3 scripts/publish_replies.py <actions.json> --apply --approved-sha256 <approved-digest>`. Preserve its journal and checkpoint confirmed IDs. Identity/parent/marker and uncertain-POST reconciliation belong to that helper; you remain responsible for truthful claims, prerequisite checks and approved wording. Changed reply type/claim returns `refresh`.
 
 Evidence/reply/decline-only contracts do not stage, commit, push or wait for unrelated CI. Respect local-only/no-commit restrictions. Never force-push, resolve, approve or merge.
 
-`ready`: every authorized action read back, matching pushed SHA/required CI or explicit waivers, and no unrelated staged changes. `gaps`: local mismatch or failed/missing required check. `refresh`: changed source/contract. `done`: no active delivery, reporting actual completed/unconfirmed/undelivered entries. `handoff`: running CI/transient failure/pending readback. `blocked`: unreconciled scope, identity, authority or remote state. Babysitting continues to monitor after ready/done.
+`ready`: every authorized action read back, matching pushed SHA/required CI or explicit waivers, title and description metadata check passed when the delivery changed implementation, and no unrelated staged changes. `gaps`: local mismatch or failed/missing required check. `refresh`: changed source/contract. `done`: no active delivery, reporting actual completed/unconfirmed/undelivered entries. `handoff`: running CI/transient failure/pending readback. `blocked`: unreconciled scope, identity, authority or remote state. Babysitting continues to monitor after ready/done.
 
 ## Required response
 

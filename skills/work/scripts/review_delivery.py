@@ -13,7 +13,7 @@ from task_context import digest, locked, read_json, write_json
 def validate(data):
     if not isinstance(data, dict) or data.get('kind') not in ('gitlab', 'github'):
         raise ValueError('kind must be gitlab or github')
-    allowed = {'kind', 'host', 'sourceProject', 'targetProject', 'sourceBranch', 'targetBranch', 'expectedHeadSha', 'expectedTargetSha', 'title', 'description', 'draft'}
+    allowed = {'kind', 'host', 'sourceProject', 'targetProject', 'sourceBranch', 'targetBranch', 'expectedHeadSha', 'expectedTargetSha', 'title', 'description', 'draft', 'evidence'}
     if set(data) - allowed:
         raise ValueError('unknown publication fields: ' + ', '.join(sorted(set(data) - allowed)))
     for key in ('host', 'sourceProject', 'targetProject', 'sourceBranch', 'targetBranch', 'expectedHeadSha', 'title'):
@@ -35,6 +35,9 @@ def validate(data):
         raise ValueError('title must be a Conventional Commit title')
     if not isinstance(data.get('description', ''), str) or not isinstance(data.get('draft', True), bool):
         raise ValueError('invalid description or draft flag')
+    check_evidence(data.get('evidence'), data['expectedHeadSha'])
+    if 'description' in data and render_evidence(data['evidence']).strip() not in data['description']:
+        raise ValueError('review description must contain current verified proof')
     return data
 
 
@@ -176,21 +179,137 @@ def render_evidence(data):
         proof = cell(row.get('evidence')) if row.get('evidence') else ''
         if row['status'] in ('passed', 'failed') and not proof:
             raise ValueError('executed scenarios require evidence')
-        result.append(f"| {cell(row.get('scenario'))} | {row['status']}: {observation}" + (f'<br>{proof}' if proof else '') + ' |')
+        criterion_ids = row.get('criteria') or []
+        label = cell(row.get('scenario')) + (f" ({', '.join(cell(item) for item in criterion_ids)})" if criterion_ids else '')
+        result.append(f"| {label} | {row['status']}: {observation}" + (f'<br>{proof}' if proof else '') + ' |')
     return '\n'.join(result) + '\n'
+
+
+def render_owned_summary(data):
+    def cell(value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError('summary fields must be nonempty strings')
+        return value.strip()
+
+    behavior = cell(data.get('behavior'))
+    rows = data.get('validation')
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('current validation required')
+    current = {}
+    order = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError('validation row required')
+        if row.get('superseded'):
+            continue
+        name = cell(row.get('scenario'))
+        if row.get('status') not in ('passed', 'failed', 'pending', 'unverified', 'waived'):
+            raise ValueError('invalid scenario status')
+        if name not in current:
+            order.append(name)
+        current[name] = row
+    if not order:
+        raise ValueError('current validation required')
+    lines = ['## Behavior', behavior, '', '## Validation']
+    for name in order:
+        row = current[name]
+        proof = row.get('evidence') or ''
+        if proof and not isinstance(proof, str):
+            raise ValueError('evidence must be a string')
+        lines.append(f"- {name}: {row['status']} — {cell(row.get('observed'))}" + (f" {proof.strip()}" if proof else ''))
+    shots = data.get('screenshots') or []
+    if data.get('image_proof') != 'not_applicable' and (not isinstance(shots, list) or not shots):
+        raise ValueError('visible image proof required')
+    if shots:
+        lines.extend(['', '## Image proof'])
+        for shot in shots:
+            image = cell(shot)
+            if '](' not in image:
+                raise ValueError('screenshot must be a markdown link or image')
+            lines.append(image)
+    limitations = data.get('limitations') or []
+    if limitations:
+        lines.extend(['', '## Unresolved limitations'])
+        for item in limitations:
+            lines.append('- ' + cell(item))
+    history = data.get('history_links') or []
+    if history:
+        lines.extend(['', '## History'])
+        for item in history:
+            link = cell(item)
+            if '](' not in link:
+                raise ValueError('history must be a link')
+            lines.append(link)
+    if data.get('include_diagram'):
+        lines.extend(['', '## Flow', cell(data.get('diagram'))])
+    text = '\n'.join(lines) + '\n'
+    for stale in data.get('chronology') or []:
+        if isinstance(stale, str) and stale and stale in text:
+            raise ValueError('chronology leaked into summary')
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        replaced = row.get('superseded') or current.get(row.get('scenario')) is not row
+        observed = row.get('observed')
+        if replaced and isinstance(observed, str) and observed and observed in text:
+            raise ValueError('superseded status leaked')
+    return text
+
+
+def check_evidence(data, expected_revision):
+    if not isinstance(data, dict):
+        raise ValueError('evidence object required')
+    if data.get('revision') != expected_revision:
+        raise ValueError('evidence revision does not match source head')
+    if not isinstance(data.get('environment'), str) or not data['environment'].strip():
+        raise ValueError('evidence environment required')
+    criteria = data.get('criteria')
+    if not isinstance(criteria, list) or not criteria or any(not isinstance(item, str) or not item.strip() for item in criteria):
+        raise ValueError('nonempty acceptance criteria required')
+    if len(criteria) != len(set(criteria)):
+        raise ValueError('duplicate acceptance criterion')
+    scenarios = data.get('scenarios')
+    if not isinstance(scenarios, list) or not scenarios:
+        raise ValueError('observed scenarios required')
+    covered = set()
+    for row in scenarios:
+        if not isinstance(row, dict) or row.get('status') != 'passed':
+            raise ValueError('every required scenario must pass')
+        for field in ('scenario', 'observed', 'evidence'):
+            if not isinstance(row.get(field), str) or not row[field].strip():
+                raise ValueError(f'scenario {field} required')
+        if not re.search(r'\[[^\]]+\]\(https://[^\s)]+\)', row['evidence']):
+            raise ValueError('scenario evidence needs a reviewer-accessible HTTPS link')
+        mapped = row.get('criteria')
+        if not isinstance(mapped, list) or not mapped or any(item not in criteria for item in mapped):
+            raise ValueError('scenario must map to listed acceptance criteria')
+        covered.update(mapped)
+    missing = set(criteria) - covered
+    if missing:
+        raise ValueError('acceptance criteria lack passing proof: ' + ', '.join(sorted(missing)))
+    return {'revision': expected_revision, 'criteria': criteria, 'scenarios': len(scenarios)}
 
 
 def main():
     parser = argparse.ArgumentParser(description='Reconcile/create an approved review or render recorded scenario evidence.')
-    parser.add_argument('command', choices=['upsert', 'prepare', 'render-evidence'])
+    parser.add_argument('command', choices=['upsert', 'prepare', 'render-evidence', 'render-summary', 'check-evidence'])
     parser.add_argument('--input', required=True, type=Path)
     parser.add_argument('--journal', type=Path)
     parser.add_argument('--approval', type=Path)
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--expected-revision')
     args = parser.parse_args()
     data = read_json(args.input)
+    if args.command == 'check-evidence':
+        if not args.expected_revision:
+            parser.error('check-evidence requires --expected-revision')
+        print(json.dumps(check_evidence(data, args.expected_revision), indent=2))
+        return
     if args.command == 'render-evidence':
         print(render_evidence(data), end='')
+        return
+    if args.command == 'render-summary':
+        print(render_owned_summary(data), end='')
         return
     validate(data)
     if args.command == 'prepare':

@@ -5,7 +5,7 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 
-NAMES = ('work', 'mr-review', 'mr-comment', 'investigate', 'breakdown', 'iterative-improvement')
+NAMES = ('work', 'mr-review', 'mr-comment', 'investigate', 'breakdown', 'iterative-improvement', 'dashboard-creator')
 
 
 def check(root):

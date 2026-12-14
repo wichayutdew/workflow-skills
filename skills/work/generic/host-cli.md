@@ -12,6 +12,8 @@ Use `WORKFLOW_SKILLS_GITLAB_PROXY_HOST` to bind a configured GitLab CLI proxy to
 | `bash scripts/repo-sync.sh …` | Pin a clone; see [local code access](local-code-access.md). |
 | `python3 scripts/cleanup-workspaces.py …` | Track and clean owned resources; see [cleanup](cleanup.md). |
 | `python3 scripts/review_delivery.py …` | [Fork-aware creation/reconciliation and evidence rendering](../references/review-delivery.md). |
+| `python3 scripts/review_metadata.py refresh --input <metadata.json>` | Render the current scope into the managed description while preserving the existing review title and outside text. |
+| `python3 scripts/review_metadata.py check --input <metadata.json> --expected-revision <sha>` | Reject a missing title/description assessment, a readback mismatch, or a stale source SHA. |
 | `python3 scripts/task-workspace.py …` | Prepare/check the approved [workspace manifest](task-workspace.md). |
 | `bash scripts/update-managed-region.sh …` | Change only the description's managed region and verify readback. |
 | `bash scripts/ci-wait.sh <kind> <host> <project> <sha> [--mr <iid>] --timeout 0` | One CI read for the published source SHA. |
