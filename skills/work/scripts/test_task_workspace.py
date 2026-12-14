@@ -20,7 +20,7 @@ class WorkspaceTests(unittest.TestCase):
         self.launch.mkdir()
         self.ledger = self.path / 'ledger.json'
         self.env = dict(os.environ, WORKFLOW_SKILLS_CLEANUP_LEDGER=str(self.ledger), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null', GIT_AUTHOR_NAME='Fixture', GIT_AUTHOR_EMAIL='fixture@example.test', GIT_COMMITTER_NAME='Fixture', GIT_COMMITTER_EMAIL='fixture@example.test')
-        self.manifest = {'workspace': {'launchDirectory':str(self.launch), 'workId':'ACTB-3022', 'workIdSource':'tracker', 'root':str(self.launch / 'ACTB-3022')}, 'repositories':[]}
+        self.manifest = {'workspace': {'launchDirectory':str(self.launch), 'workId':'ENG-123', 'workIdSource':'tracker', 'root':str(self.launch / 'ENG-123')}, 'repositories':[]}
         self.env['WORKFLOW_SKILLS_CLEANUP_INDEX'] = str(self.path / 'index.json')
         self.env['WORKFLOW_SKILLS_CLEANUP_LEGACY_LEDGER'] = str(self.path / 'legacy.json')
         self.file = self.path / 'manifest.json'
@@ -44,7 +44,7 @@ class WorkspaceTests(unittest.TestCase):
         root=Path(self.manifest['workspace']['root'])
         spec={'name':name, 'role':role, 'origin':str(remote), 'primaryCheckout':str(source) if checkout else None, 'cwd':str(root/name), 'baseBranch':'main','baseHead':head}
         if role=='reference': spec['rev']=head
-        else: spec['sourceBranch']='feat/ACTB-3022'
+        else: spec['sourceBranch']='feat/ENG-123'
         self.manifest['repositories'].append(spec)
         return source,spec
 
@@ -125,7 +125,7 @@ class WorkspaceTests(unittest.TestCase):
         _,reference=self.repository('schema',checkout=False,role='reference')
         (source/'dirty.txt').write_text('preserve\n')
         result=self.invoke(cwd=SCRIPT.parent)
-        self.assertEqual(result['workspace']['root'],str(self.launch/'ACTB-3022'))
+        self.assertEqual(result['workspace']['root'],str(self.launch/'ENG-123'))
         self.assertEqual(len(result['repositories']),3)
         for spec in (one,two,reference):
             target=Path(spec['cwd'])

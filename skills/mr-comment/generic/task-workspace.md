@@ -9,7 +9,7 @@ Before using the current directory, resolve the canonical review identity (host/
 - Review URL/host/project/number and source branch/head per repository. Keep fork `sourceOrigin` and `targetOrigin` distinct; fixes belong to the source origin/branch already backing that review.
 - Cleanup ledger path, approved artifact/decisions, verified check revisions, completed/unconfirmed commit/push/review/reply IDs and exact remaining work.
 
-When continuing a work task, the original work task creates `<captured-launch-directory>/<ticket-ID-or-short-summary>/`, with repository worktrees below it. This skill reuses that absolute root even from an unrelated or non-Git launch directory. Do not allocate another root, rename it, switch to a preferred fixed directory, or create replacement branches for existing reviews. An explicitly approved custom working context retains its actual paths.
+The original work task creates `<captured-launch-directory>/<ticket-ID-or-short-summary>/`, with repository worktrees below it. This skill reuses that absolute root even from an unrelated or non-Git launch directory. Do not allocate another root, rename it, switch to a preferred fixed directory, or create replacement branches for existing reviews. An explicitly approved custom working context retains its actual paths.
 
 Persist each fetch/checkout/plan/implementation/verification/delivery checkpoint to that same `.task-context.json`, preserving work-stage decisions and completed IDs. Carry its absolute path in the session so compaction does not turn a fresh invocation directory into a workspace choice. The helper owns `<root>/.task-workspace.json` for mechanical workspace state; that file is distinct from the richer task context and must not overwrite it.
 
@@ -29,9 +29,9 @@ The helper accepts JSON of this shape (use verified values):
 {
   "workspace": {
     "launchDirectory": "/absolute/original-launch-directory",
-    "workId": "ACTB-3022",
+    "workId": "ENG-123",
     "workIdSource": "tracker",
-    "root": "/absolute/original-launch-directory/ACTB-3022"
+    "root": "/absolute/original-launch-directory/ENG-123"
   },
   "repositories": [
     {
@@ -39,10 +39,10 @@ The helper accepts JSON of this shape (use verified values):
       "role": "primary",
       "origin": "git@example.com:team/service.git",
       "primaryCheckout": "/absolute/existing-service-clone",
-      "cwd": "/absolute/original-launch-directory/ACTB-3022/service",
+      "cwd": "/absolute/original-launch-directory/ENG-123/service",
       "baseBranch": "main",
       "baseHead": "<verified-base-sha>",
-      "sourceBranch": "feat/ACTB-3022"
+      "sourceBranch": "feat/ENG-123"
     }
   ]
 }
@@ -69,4 +69,4 @@ This route applies only when the canonical MR identity is verified and the suppl
 3. For a code-changing plan, define the future `repositories[]` and manifest using verified source identities, the existing review source branch and `<root>/<repo-name>` paths. Retain the original base ancestry boundary and recorded current source `head` when preparing an existing branch. Identify verified backing clones and any branch/path collisions. Show exact workspace preparation, scoped fixes, checks and publication actions in the complete comment plan. Do not create editable branches/worktrees before approval. For reply-only plans, record inspection repositories as pinned `reference` contexts and use null for an absent editable manifest/mechanical state; no editable worktree is needed.
 4. After explicit approval, use this package's workspace helper for its supported `root = launchDirectory/workId` and `cwd = root/name` layout, or mechanically validate an explicitly approved custom layout. Register only newly owned resources. Preserve all canonical context/ledger/action IDs through implementation and delivery. Future runs recover this task; they never take the standalone route again for the same mapping.
 
-Retain verified workspace/agent-session and host/conversation references when supplied; use null for unknown handles and no secrets. A scheduler keeps one writer per MR/task, retains pending approval across ticks and reconciles actual head/discussion/action state before redispatch. Another bot's interpretation or acknowledgment is not human approval. Do not silently change execution host or claim GUI visibility without evidence.
+Retain verified workspace/agent-session and host/thread references when supplied; use null for unknown handles and no secrets. A scheduler keeps one writer per MR/task, retains pending approval across ticks and reconciles actual head/discussion/action state before redispatch. Another bot's interpretation or acknowledgment is not human approval. Do not silently change execution host or claim GUI visibility without evidence.

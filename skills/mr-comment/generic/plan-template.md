@@ -14,6 +14,9 @@ Lead with the response/fix summary. Use compact tables for comment verdicts, fix
 ## Comments
 <Canonical review and source repository identity, native comment/discussion identity and anchor or local review action reference, reviewer concern, agent interpretation, supporting/counter-evidence, implement/decline/already-addressed verdict, reasoning, and exact actionable reply. No new reply for already-addressed entries.>
 
+## Proposed patch
+<For a code change: link to the saved unified diff under `<root>/.artifacts/`, source and base SHA, digest, proposed/not applied, and any incomplete sections. For a reply-only plan: explicit `no-code` exemption. Do not treat the patch as a passing test or compile.>
+
 ## Implementation plan
 <Recovered task directory and repository manifest, or verified standalone entry with no-prior-context evidence and proposed editable preparation; coherent fix groups, repository-qualified scoped paths, applicable repository guidance, existing candidate paths/symbols and reuse decisions, owning responsibilities and dependencies; or no code change with rationale. Record prerequisites/readiness, affected consumers/conditions, exclusive ownership and independent groups where relevant.>
 
@@ -45,5 +48,5 @@ publication:
   replies: [] # Canonical review plus native parent ID, reply type and exact body.
 completedActions: [] # Confirmed IDs carried from work and earlier comment passes.
 unconfirmedActions: []
-execution: {workspaceId: <verified-or-null>, agentSessionId: <verified-or-null>, hostId: <verified-or-null>, conversationId: <verified-or-null>}
+execution: {workspaceId: <verified-or-null>, agentSessionId: <verified-or-null>, hostId: <verified-or-null>, threadId: <verified-or-null>}
 ```

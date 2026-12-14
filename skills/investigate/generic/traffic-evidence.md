@@ -4,7 +4,7 @@ Use this only when traffic/load/capacity is relevant. Reuse valid captured measu
 
 ## Choose and verify the source
 
-- Use the available metrics or telemetry source for backend traffic and the available analytics source for consumer exposure. Discover current tool schemas. Choose sources for the claim, not by ritual: code establishes emitters; executed aggregates establish observed volume; neither proves future demand.
+- Use Grafana for existing backend traffic and the available query interface for consumer exposure. Discover current tool schemas. Choose sources for the claim, not by ritual: code establishes emitters; executed aggregates establish observed volume; neither proves future demand.
 - Prefer exact consumers, routes and frontend elements. Keep proxy envelopes separate from component observations. Collect aggregates, never raw customer identifiers, wallet contents or sensitive payloads.
 - Query drafts, failures and error images are not executed traffic proof. Preserve queries, original results, source revisions, windows, filters, warnings and access limitations under the [provenance contract](../references/calculation-inputs.md#provenance).
 
