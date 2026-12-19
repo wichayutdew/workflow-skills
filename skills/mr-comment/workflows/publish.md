@@ -16,13 +16,13 @@ Before publishing a shared-change description or diagram, `python3 scripts/surfa
 
 ## Title and description
 
-When delivery changes implementation, refresh the managed description from the final aggregate diff and acceptance criteria. Preserve the existing title and text outside the managed region. Use `scripts/review_metadata.py refresh --input <metadata.json>` to render the current summary when needed. Include `priorTitle`, `priorDescription` and the final `scope`.
+When delivery changes implementation, refresh the managed description from the final aggregate diff and acceptance criteria using the existing [MR/PR format](../generic/review-format.md). Retain the fallback headings and proof by acceptance criterion when the review uses that format. Preserve the existing title and text outside the managed region. Use `scripts/review_metadata.py refresh --input <metadata.json>` to render the current summary when needed. Include `priorTitle`, `priorDescription` and the final `scope`.
 
 After the authorized managed-region update, run `scripts/review_metadata.py check --input <metadata.json> --expected-revision <source-sha>`. Include the desired `title` and `description`, both field assessments, the revision and current host `readback`. Readback mismatch, stale source SHA or a change outside the managed region blocks delivery.
 
 ## Evidence and replies
 
-Reconcile approved uploads/current proof. When the scenario table changes, prepare the complete two-column `Scenario` / `Result` table preserving prior scenarios and accessible links, then run:
+Reconcile approved uploads/current proof. When proof changes, refresh the table for the existing description format and retain still-current scenarios and accessible links. Then run:
 
 ```bash
 bash scripts/update-managed-region.sh <kind> <host> <project> <iid> <content.md> --dry-run

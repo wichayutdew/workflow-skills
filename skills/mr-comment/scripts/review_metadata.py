@@ -7,6 +7,7 @@ import sys
 
 MARKER_START = "<!-- ai-only-start -->"
 MARKER_END = "<!-- ai-only-end -->"
+JIRA_KEY = r"[A-Z][A-Z0-9_]*-[0-9]+"
 SHA = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})")
 
 
@@ -33,6 +34,48 @@ def scope_of(data):
         if not isinstance(values, list) or any(not isinstance(item, str) for item in values):
             raise ValueError(f"scope {key} must be strings")
     return scope
+
+
+def validate_title(title, jira_ticket):
+    if jira_ticket is not None and (
+        not isinstance(jira_ticket, str) or not re.fullmatch(JIRA_KEY, jira_ticket)
+    ):
+        raise ValueError("jiraTicket must be a Jira issue key")
+    prefix = f"[{jira_ticket}] " if jira_ticket else ""
+    subject = title.removeprefix("Draft: ")
+    if not subject.startswith(prefix):
+        raise ValueError("title must start with the Jira issue key in brackets")
+    summary = subject[len(prefix):]
+    if (
+        not summary
+        or summary != summary.strip()
+        or summary.startswith("[")
+        or len(summary.splitlines()) != 1
+        or len(summary.split()) > 8
+    ):
+        raise ValueError("title needs a concise implementation summary of at most eight words")
+
+
+def validate_fallback(description, jira_ticket=None):
+    if not isinstance(description, str) or not description.strip():
+        raise ValueError("fallback description required")
+    headings = ["# Jira ticket"]
+    if "# Experiment Id" in description.splitlines():
+        headings.append("# Experiment Id")
+    headings.extend(["# Problem(s) / Goal(s)", "# Benefit(s)", "# Change(s)", "# Acceptance criteria(s)"])
+    actual = [line for line in description.splitlines() if line in headings]
+    if actual != headings:
+        raise ValueError("fallback description must include the required headings in order")
+    sections = re.split(r"(?m)^# [^\n]+\n", description)[1:]
+    if len(sections) != len(headings) or any(not section.strip() for section in sections):
+        raise ValueError("fallback description sections need content")
+    if jira_ticket:
+        jira_section = description.partition("# Jira ticket\n")[2].split("\n# ", 1)[0]
+        if not re.search(rf"https?://[^\s)]+/{re.escape(jira_ticket)}\b", jira_section):
+            raise ValueError("Jira ticket section needs the linked Jira issue URL")
+    acceptance = description.partition("# Acceptance criteria(s)\n")[2]
+    if "| Acceptance criteria | Proof |" not in acceptance.splitlines():
+        raise ValueError("acceptance criteria section needs the acceptance criteria and proof table")
 
 
 def title_for(capability):
@@ -84,7 +127,14 @@ def refresh(data):
     title = data.get("priorTitle", title_for(scope["capability"]))
     if not isinstance(title, str) or not title.strip():
         raise ValueError("priorTitle must be a nonempty string")
-    summary = canonical_summary(scope)
+    summary = data.get("fallbackDescription")
+    if summary is None:
+        summary = canonical_summary(scope)
+    else:
+        validate_fallback(summary, data.get("jiraTicket"))
+        if split_region(summary) is not None:
+            raise ValueError("fallback description must exclude managed markers")
+        summary = summary.strip() + "\n"
     region = split_region(prior)
     before, after = (region[0], region[2]) if region else (prior, "")
     missing = [link.strip() for link in scope.get("evidenceLinks") or []
@@ -125,6 +175,9 @@ def check(data, expected):
     if region is None:
         raise ValueError("managed metadata region required")
     before, summary, after = region
+    fallback = data.get("repositoryTemplate") is False or "fallbackDescription" in data
+    if fallback:
+        validate_fallback(summary, data.get("jiraTicket"))
     if "priorDescription" in data:
         prior = data["priorDescription"]
         if not isinstance(prior, str):
@@ -139,7 +192,8 @@ def check(data, expected):
     if scope["behavior"] not in summary or scope["proof"] not in summary:
         raise ValueError("description does not explain the final behavior and current proof")
     for item in scope["acceptance"]:
-        if item not in summary:
+        rendered = item.strip().replace("|", "\\|").replace("\n", "<br>") if fallback else item
+        if rendered not in summary:
             raise ValueError("description omits a current acceptance criterion")
     reject_superseded(summary, scope, "managed description")
     for snippet in data.get("preserved") or []:

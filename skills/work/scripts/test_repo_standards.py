@@ -20,7 +20,7 @@ def record(**overrides):
             "noneApply": False,
         },
         "plan": {"recordedPaths": [".agents/skills/feature-coverage/SKILL.md"], "requirementsPresent": True, "finding": ""},
-        "preMr": {"requirementsPresent": True, "siblingPattern": "shared PrepareBooking runner", "checks": [{"command": ":functional-test:test", "result": "passed"}]},
+        "preMr": {"requirementsPresent": True, "siblingPattern": "shared PrepareCatalog runner", "checks": [{"command": ":functional-test:test", "result": "passed"}]},
         "coverage": {
             "interaction": "mocked-e2e",
             "selectedLayer": "functional",

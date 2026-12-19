@@ -184,6 +184,43 @@ class ReviewMetadataTest(unittest.TestCase):
         self.assertEqual(completed.returncode, expect, completed.stderr)
         return completed
 
+    def test_current_fallback_readback_preserves_host_text_and_title(self):
+        revision = 'a' * 40
+        fallback = (
+            '# Jira ticket\nDirect request\n\n'
+            '# Problem(s) / Goal(s)\nReturn the selected results.\n\n'
+            '# Benefit(s)\nClients can use the selected results.\n\n'
+            '# Change(s)\n- Filter results.\n\n'
+            '# Acceptance criteria(s)\n\n'
+            '| Acceptance criteria | Proof |\n'
+            '| --- | --- |\n'
+            '| Returns A \\| B | Fixture passed. |\n'
+        )
+        record = {
+            'priorTitle': 'Existing title',
+            'priorDescription': 'Author content.\n\n<!-- ai-only-start -->\nPrevious proof\n<!-- ai-only-end -->\n\nAuthor footer.\n',
+            'repositoryTemplate': False,
+            'fallbackDescription': fallback,
+            'scope': {
+                'capability': 'Filter results',
+                'behavior': 'Return the selected results.',
+                'acceptance': ['Returns A | B'],
+                'proof': 'Fixture passed.',
+            },
+            'assessment': {'title': True, 'description': True},
+            'revision': revision,
+        }
+        desired = metadata.refresh(record)
+        self.assertEqual(desired['title'], record['priorTitle'])
+        self.assertTrue(desired['description'].startswith('Author content.\n\n'))
+        self.assertTrue(desired['description'].endswith('\n\nAuthor footer.\n'))
+        record.update(desired, readback=dict(desired, revision=revision))
+        self.assertTrue(metadata.check(record, revision)['idempotent'])
+        malformed = desired['description'].replace('# Benefit(s)', '# Validation')
+        record.update(description=malformed, readback=dict(desired, revision=revision, description=malformed))
+        with self.assertRaisesRegex(ValueError, 'required headings'):
+            metadata.check(record, revision)
+
 
 if __name__ == "__main__":
     unittest.main()

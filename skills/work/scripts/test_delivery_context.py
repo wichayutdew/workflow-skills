@@ -91,6 +91,30 @@ class DeliveryTests(unittest.TestCase):
                 self.assertEqual(result['status'], 'created')
                 self.assertNotIn('description' if kind == 'gitlab' else 'body', api.writes[0][1])
 
+    def test_checked_fallback_stays_out_of_the_creation_payload(self):
+        api, data = FakeAPI('github'), publication('github')
+        del data['description']
+        fallback = (
+            '# Jira ticket\nDirect request to show the new field\n\n'
+            '# Problem(s) / Goal(s)\nExpose the new field.\n\n'
+            '# Benefit(s)\nCallers can read the field.\n\n'
+            '# Change(s)\n- Return the field.\n\n'
+            '# Acceptance criteria(s)\n'
+            + delivery.render_evidence(data['evidence'], by_criterion=True)
+        )
+        data.update(title='Expose new field', repositoryTemplate=False, fallbackDescription=fallback)
+        with tempfile.TemporaryDirectory() as directory:
+            journal = Path(directory) / 'journal.json'
+            for broken, error in (
+                (fallback.replace('# Benefit(s)', '# Validation'), 'required headings'),
+                (fallback.replace('200 with new field', 'old behavior'), 'current verified proof'),
+            ):
+                with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                    delivery.upsert(dict(data, fallbackDescription=broken), api, journal, True)
+                self.assertFalse(api.writes)
+            self.assertEqual(delivery.upsert(data, api, journal, True)['status'], 'created')
+            self.assertNotIn('body', api.writes[0][1])
+
     def test_timeout_reconciles_without_duplicate(self):
         with tempfile.TemporaryDirectory() as directory:
             api, data = FakeAPI(), publication()
